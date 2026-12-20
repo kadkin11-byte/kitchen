@@ -176,6 +176,7 @@ var SETTINGS = {
   .ev-title { font-size: 16.5px; line-height: 1.22; font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .ev.allday { border-left: 0; border-radius: 6px; padding: 3px 8px; color: #fff; }
   .ev.allday .ev-title { font-size: 15px; -webkit-line-clamp: 1; }
+  .ev-where { font-size: 13.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ev.past { opacity: .42; }
   .cal-free { font-size: 15px; color: var(--faint); }
   .cal-more { font-size: 14px; color: var(--muted); font-weight: 500; }
@@ -258,6 +259,12 @@ var SETTINGS = {
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+  // "Bell Sensplex, 1565 Maple Grove Rd, Kanata, ON" -> "Bell Sensplex".
+  // A location that is only a street address shows nothing.
+  function placeName(loc) {
+    var name = String(loc || '').split(/,|\n/)[0].trim();
+    return /^\d/.test(name) ? '' : name;
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function midnight(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
   function dayDiff(a, b) { return Math.round((midnight(b) - midnight(a)) / DAY); }
@@ -494,7 +501,8 @@ var SETTINGS = {
           var st = new Date(e.start);
           var t = e.start < d0 ? 'continues' : timeStr(st);
           inner += '<div class="ev' + (e.end < nowMs ? ' past' : '') + '" style="border-color:' + esc(e.color) + '">' +
-            '<div class="ev-time num">' + t + '</div><div class="ev-title">' + esc(e.title) + '</div></div>';
+            '<div class="ev-time num">' + t + '</div><div class="ev-title">' + esc(e.title) + '</div>' +
+            (placeName(e.location) ? '<div class="ev-where">' + esc(placeName(e.location)) + '</div>' : '') + '</div>';
         }
       });
       if (!evs.length) inner = '<div class="cal-free">Nothing planned</div>';
@@ -656,16 +664,16 @@ var SETTINGS = {
   }
   function demoFeed() {
     var t = midnight(new Date()).getTime(), H = 3600000;
-    function ev(day, h, len, title, cal, color) { return { title: title, allDay: false, start: t + day * DAY + h * H, end: t + day * DAY + (h + len) * H, cal: cal, color: color }; }
+    function ev(day, h, len, title, cal, color, loc) { return { title: title, allDay: false, start: t + day * DAY + h * H, end: t + day * DAY + (h + len) * H, cal: cal, color: color, location: loc || '' }; }
     function ad(day, title, color) { return { title: title, allDay: true, start: t + day * DAY, end: t + (day + 1) * DAY, cal: '', color: color }; }
     return {
       ok: true, warnings: [],
       events: [
         ad(0, 'Winter break', '#4D7C0F'),
-        ev(0, 9, 1, 'Owen hockey practice', 'Owen', '#4D7C0F'),
-        ev(0, 13.5, 1.5, 'Groceries + Costco run', 'Family', '#C2410C'),
+        ev(0, 9, 1, 'Owen hockey practice', 'Owen', '#4D7C0F', 'Bell Sensplex, 1565 Maple Grove Rd, Kanata, ON K2V 1A3, Canada'),
+        ev(0, 13.5, 1.5, 'Groceries + Costco run', 'Family', '#C2410C', 'Costco Wholesale, 1000 Palladium Dr, Kanata, ON'),
         ev(0, 17.5, 2, 'Dinner at Mom and Dad’s', 'Family', '#C2410C'),
-        ev(1, 8.5, 1, 'Dentist, Owen', 'Family', '#C2410C'),
+        ev(1, 8.5, 1, 'Dentist, Owen', 'Family', '#C2410C', '250 Main St, Ottawa, ON'),
         ev(1, 18, 1, 'Spin class', 'Kelly', '#2F6F9F'),
         ad(2, 'Christmas Eve', '#C2410C'),
         ev(2, 15, 3, 'Family skate on the canal', 'Family', '#C2410C'),
